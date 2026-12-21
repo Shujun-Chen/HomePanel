@@ -223,7 +223,7 @@ function renderShell() {
     <summary><span class="chev">›</span>两类重点设备的接入路径（速览）</summary>
     <div class="next-body">
       <div class="next-item"><h4>小米摄像头 · 取画面<span class="verdict v-need">需账号</span></h4><p>主流米家摄像头不开放 RTSP / ONVIF、也不支持 HomeKit；可行路线是 go2rtc 原生小米源（cs2/miss 协议），在 go2rtc 里用小米账号登录拿 did / model，再由本机转成 RTSP 供面板取快照。每次连接需联网取密钥，视频走局域网。</p></div>
-      <div class="next-item"><h4>小米其他设备 · 状态<span class="verdict v-need">需 token</span></h4><p>本次发现 3 台 miio 协议设备（UDP 54321）。读取状态需要设备 token：可在米家账号里取，或走官方 Home Assistant 米家集成（OAuth 登录，但该集成没有摄像头实体）。</p></div>
+      <div class="next-item"><h4>小米其他设备 · 状态<span class="verdict v-need">需 token</span></h4><p>本次发现 ${s.miio} 台 miio 协议设备（UDP 54321）。读取状态需要设备 token：可在米家账号里取，或走官方 Home Assistant 米家集成（OAuth 登录，但该集成没有摄像头实体）。</p></div>
       <div class="next-item"><h4>小佩喂食器 · 记录<span class="verdict v-yes">可行</span></h4><p>没有官方开放 API。社区路线是登录小佩云端接口（中国区 api.petkit.cn/6/，账号为手机号，需另开子账号做家庭共享），读取喂食记录、余粮、异常；也可用 Petkit Local 本地接管，但仅限 D4 等特定固件，风险高。</p></div>
       <div class="next-item"><h4>面板下一步<span class="verdict v-yes">可继续</span></h4><p>在当前只读清单上增加：定时巡检 + 上下线通知、设备在线时长曲线；确认型号后再接小佩喂食日志与小米摄像头定时快照墙。</p></div>
     </div>

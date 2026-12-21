@@ -40,10 +40,14 @@ func loadStore(path string) *Store {
 	s := &Store{path: path, Seen: map[string]*SeenInfo{}}
 	b, err := os.ReadFile(path)
 	if err == nil {
-		_ = json.Unmarshal(b, s)
+		if err := json.Unmarshal(b, s); err != nil {
+			log.Printf("读取状态文件失败，将从空历史开始: %v", err)
+		}
 		if s.Seen == nil {
 			s.Seen = map[string]*SeenInfo{}
 		}
+	} else if !os.IsNotExist(err) {
+		log.Printf("读取状态文件失败: %v", err)
 	}
 	return s
 }
@@ -51,9 +55,32 @@ func loadStore(path string) *Store {
 func (s *Store) save() {
 	b, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
+		log.Printf("保存状态文件失败: %v", err)
 		return
 	}
-	_ = os.WriteFile(s.path, b, 0o600)
+	// 先写同目录临时文件再 rename，避免写到一半崩溃/断电留下截断的 seen.json。
+	tmp, err := os.CreateTemp(filepath.Dir(s.path), "seen-*.json")
+	if err != nil {
+		log.Printf("保存状态文件失败: %v", err)
+		return
+	}
+	tmpName := tmp.Name()
+	if _, err := tmp.Write(b); err != nil {
+		tmp.Close()
+		os.Remove(tmpName)
+		log.Printf("保存状态文件失败: %v", err)
+		return
+	}
+	if err := tmp.Close(); err != nil {
+		os.Remove(tmpName)
+		log.Printf("保存状态文件失败: %v", err)
+		return
+	}
+	_ = os.Chmod(tmpName, 0o600)
+	if err := os.Rename(tmpName, s.path); err != nil {
+		os.Remove(tmpName)
+		log.Printf("保存状态文件失败: %v", err)
+	}
 }
 
 // update records the scan time into the seen history and decorates devices.
@@ -180,6 +207,10 @@ func main() {
 		writeJSON(w, app.doScan())
 	})
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", 405)
+			return
+		}
 		writeJSON(w, map[string]any{"ok": true})
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

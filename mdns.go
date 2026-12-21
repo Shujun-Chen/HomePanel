@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"net"
 	"strings"
 	"sync"
@@ -20,7 +19,7 @@ var mdnsQueryTypes = []string{
 	"_amzn-wplay._tcp.local", "_touch-able._tcp.local", "_dmap._tcp.local", "_homekit._tcp.local",
 	"_airport._tcp.local", "_music._tcp.local", "_hue._tcp.local", "_scanner._tcp.local",
 	"_privet._tcp.local", "_coap._udp.local", "_miot._tcp.local", "_api._tcp.local",
-	"_http._udp.local", "_workstation._tcp.local", "_afpovertcp._tcp.local",
+	"_http._udp.local", "_afpovertcp._tcp.local",
 }
 
 type dnsRR struct {
@@ -310,5 +309,3 @@ func mdnsDiscover(ifaceName string, wait time.Duration) []MdnsService {
 	}
 	return out
 }
-
-var _ = fmt.Sprintf

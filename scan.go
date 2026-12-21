@@ -79,6 +79,9 @@ func detectNetwork() (netInfo, error) {
 	mask := binary.BigEndian.Uint32(ni.IPNet.Mask)
 	network := start & mask
 	broadcast := network | ^mask
+	if broadcast <= network+1 {
+		return ni, fmt.Errorf("网段 %s 没有可扫描的主机地址", ni.IPNet.String())
+	}
 	count := uint64(broadcast) - uint64(network) - 1
 	if count > 1022 {
 		count = 1022
@@ -305,10 +308,15 @@ func miioProbeAll(ips []string) map[string]uint32 {
 	res := map[string]uint32{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	// Bound concurrency the same way as the TCP probe so a large subnet does not
+	// spawn hundreds of simultaneous UDP sockets.
+	sem := make(chan struct{}, 64)
 	for _, ip := range ips {
 		wg.Add(1)
+		sem <- struct{}{}
 		go func(ip string) {
 			defer wg.Done()
+			defer func() { <-sem }()
 			if id, ok := miioProbe(ip); ok {
 				mu.Lock()
 				res[ip] = id
@@ -782,6 +790,17 @@ func runScan() *ScanResult {
 	// sort devices by IP last octet
 	sort.Slice(devs, func(i, j int) bool {
 		return ipLess(devs[i].IP, devs[j].IP)
+	})
+	// mDNS results come from map iteration; sort them so repeated scans are stable.
+	sort.Slice(mdnsRes, func(i, j int) bool {
+		a, b := mdnsRes[i], mdnsRes[j]
+		if a.Service != b.Service {
+			return a.Service < b.Service
+		}
+		if a.Instance != b.Instance {
+			return a.Instance < b.Instance
+		}
+		return ipLess(a.IP, b.IP)
 	})
 
 	res.Devices = devs
